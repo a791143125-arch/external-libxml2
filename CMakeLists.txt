@@ -351,9 +351,9 @@ else()
 	add_library(xml2 SHARED ${SOURCE_FILES})
 	set_target_properties(xml2 PROPERTIES VERSION 2 LINKER_LANGUAGE C)
 	if(MSVC)
-		if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-			install(FILES ${CMAKE_CURRENT_BINARY_DIR}/Debug/xml2.pdb
-				DESTINATION bin
+		if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+			install(FILES $<TARGET_PDB_FILE:xml2>
+				DESTINATION ${CMAKE_INSTALL_BINDIR}
 				PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 			)
 		endif()
@@ -362,9 +362,7 @@ else()
 	endif()
 endif()
 if(MSVC)
-	string(REPLACE " " ";" GENERATOR_LIST "${CMAKE_GENERATOR}")
-	list(GET GENERATOR_LIST 2 VS_VERSION)
-	if(VS_VERSION LESS "14")
+	if(MSVC_VERSION LESS "1900")	# VS 14.0
 		target_compile_definitions(xml2 PRIVATE "snprintf=_snprintf")
 	endif()
 elseif(NOT APPLE)
