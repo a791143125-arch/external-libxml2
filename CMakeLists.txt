@@ -25,8 +25,8 @@ project(XML2 C)
 
 
 set(LIBXML_MAJOR_VERSION 2)
-set(LIBXML_MINOR_VERSION 8)
-set(LIBXML_MICRO_VERSION 0)
+set(LIBXML_MINOR_VERSION 9)
+set(LIBXML_MICRO_VERSION 10)
 set(VERSION "${LIBXML_MAJOR_VERSION}.${LIBXML_MINOR_VERSION}.${LIBXML_MICRO_VERSION}")
 set(LIBXML_VERSION_NUMBER 208000)
 
@@ -60,7 +60,7 @@ cmake_dependent_option(ENABLE_SCHEMATRON "Add Schematron support." NO "ENABLE_PA
 option(ENABLE_THREADS "Add multithread support." NO)
 option(ENABLE_THREAD_ALLOC "Add per-thread memory." NO)
 option(ENABLE_TREE "Add the DOM like tree manipulation APIs." YES)
-option(ENABLE_VALID "Add the DTD validation support." NO)
+option(ENABLE_VALID "Add the DTD validation support." YES)
 cmake_dependent_option(ENABLE_WRITER "Add the xmlWriter saving interface." YES "ENABLE_PUSH;ENABLE_OUTPUT" NO)
 option(ENABLE_XINCLUDE "Add the XInclude support." NO)
 option(ENABLE_XPATH "Add the XPATH support." YES)
