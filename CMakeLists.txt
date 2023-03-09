@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2014  Belledonne Communications, Grenoble France
+# Copyright (C) 2014-2023  Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -20,20 +20,19 @@
 #
 ############################################################################
 
-cmake_minimum_required(VERSION 2.8)
-project(XML2 C)
+cmake_minimum_required(VERSION 3.1)
+project(XML2 VERSION "2.9.10" LANGUAGES C)
 
 
-set(LIBXML_MAJOR_VERSION 2)
-set(LIBXML_MINOR_VERSION 9)
-set(LIBXML_MICRO_VERSION 10)
+set(LIBXML_MAJOR_VERSION ${PROJECT_VERSION_MAJOR})
+set(LIBXML_MINOR_VERSION ${PROJECT_VERSION_MINOR})
+set(LIBXML_MICRO_VERSION ${PROJECT_VERSION_PATCH})
 set(VERSION "${LIBXML_MAJOR_VERSION}.${LIBXML_MINOR_VERSION}.${LIBXML_MICRO_VERSION}")
 set(LIBXML_VERSION_NUMBER 208000)
 
 
 include(CMakeDependentOption)
 
-option(ENABLE_STATIC "Build static library (default is shared library)." NO)
 option(ENABLE_C14N "Add the Canonicalization support." NO)
 option(ENABLE_CATALOG "Add the Catalog support." NO)
 option(ENABLE_DEBUG "Add the debugging module." NO)
@@ -70,9 +69,6 @@ option(ENABLE_MODULES "Add the dynamic modules support." NO)
 
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_PREFIX_PATH}/share/cmake/Modules)
 
-if(MSVC)
-	list(APPEND CMAKE_REQUIRED_INCLUDES ${CMAKE_PREFIX_PATH}/include/MSVC)
-endif()
 
 include(CheckIncludeFile)
 include(CheckSymbolExists)
@@ -126,9 +122,9 @@ if(HAVE_STDARG_H)
 	endif()
 endif()
 
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config.h)
-set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/config.h PROPERTIES GENERATED ON)
-add_definitions("-DHAVE_CONFIG_H")
+configure_file(${PROJECT_SOURCE_DIR}/config.h.cmake ${PROJECT_BINARY_DIR}/config.h)
+set_source_files_properties(${PROJECT_BINARY_DIR}/config.h PROPERTIES GENERATED ON)
+add_compile_definitions("HAVE_CONFIG_H")
 
 set(WITH_TRIO 0)
 if(ENABLE_THREADS)
@@ -284,17 +280,13 @@ endif()
 set(WITH_ZLIB 0)
 set(WITH_LZMA 0)
 
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/include/libxml/xmlversion.h.in ${CMAKE_CURRENT_BINARY_DIR}/libxml/xmlversion.h @ONLY)
-set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/libxml/xmlversion.h PROPERTIES GENERATED ON)
+configure_file(${PROJECT_SOURCE_DIR}/include/libxml/xmlversion.h.in ${PROJECT_BINARY_DIR}/libxml/xmlversion.h @ONLY)
+set_source_files_properties(${PROJECT_BINARY_DIR}/libxml/xmlversion.h PROPERTIES GENERATED ON)
 
 include_directories(
 	include
-	${CMAKE_CURRENT_BINARY_DIR}
+	${PROJECT_BINARY_DIR}
 )
-
-if(MSVC)
-	include_directories(${CMAKE_PREFIX_PATH}/include/MSVC)
-endif()
 
 
 set(SOURCE_FILES
@@ -345,28 +337,23 @@ set(SOURCE_FILES
 	xzlib.c
 )
 
-if(ENABLE_STATIC)
-	add_library(xml2 STATIC ${SOURCE_FILES})
-else()
-	add_library(xml2 SHARED ${SOURCE_FILES})
-	set_target_properties(xml2 PROPERTIES VERSION 2 LINKER_LANGUAGE C)
-	if(MSVC)
-		if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-			install(FILES $<TARGET_PDB_FILE:xml2>
-				DESTINATION ${CMAKE_INSTALL_BINDIR}
-				PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-			)
-		endif()
-	else()
-		target_link_libraries(xml2 m)
-	endif()
-endif()
+add_library(xml2 ${SOURCE_FILES})
+set_target_properties(xml2 PROPERTIES VERSION 2 LINKER_LANGUAGE C)
+target_include_directories(xml2 INTERFACE
+	$<INSTALL_INTERFACE:include>
+	$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+	$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}>
+)
+
 if(MSVC)
 	if(MSVC_VERSION LESS "1900")	# VS 14.0
 		target_compile_definitions(xml2 PRIVATE "snprintf=_snprintf")
 	endif()
-elseif(NOT APPLE)
-	set_target_properties(xml2 PROPERTIES LINK_FLAGS "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libxml2.syms")
+else()
+	target_link_libraries(xml2 m)
+	if(NOT APPLE)
+		set_target_properties(xml2 PROPERTIES LINK_FLAGS "-Wl,--version-script=${PROJECT_SOURCE_DIR}/libxml2.syms")
+	endif()
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "WindowsStore")
@@ -375,7 +362,7 @@ endif()
 
 include(GNUInstallDirs)
 
-install(TARGETS xml2
+install(TARGETS xml2 EXPORT XML2Targets
 	RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 	LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 	ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -384,7 +371,21 @@ install(TARGETS xml2
 
 file(GLOB HEADER_FILES "include/libxml/*.h")
 
-install(FILES ${HEADER_FILES} ${CMAKE_CURRENT_BINARY_DIR}/libxml/xmlversion.h
+install(FILES ${HEADER_FILES} ${PROJECT_BINARY_DIR}/libxml/xmlversion.h
 	DESTINATION include/libxml2/libxml
 	PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ
+)
+
+if(MSVC AND BUILD_SHARED_LIBS)
+	if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+		install(FILES $<TARGET_PDB_FILE:xml2>
+			DESTINATION ${CMAKE_INSTALL_BINDIR}
+			PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+		)
+	endif()
+endif()
+
+install(EXPORT XML2Targets
+	FILE "XML2Targets.cmake"
+	DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/cmake"
 )
