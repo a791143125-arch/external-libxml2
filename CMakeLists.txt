@@ -352,7 +352,7 @@ if(MSVC)
 else()
 	target_link_libraries(xml2 m)
 	if(NOT APPLE)
-		set_target_properties(xml2 PROPERTIES LINK_FLAGS "-Wl,--version-script=${PROJECT_SOURCE_DIR}/libxml2.syms")
+		target_link_options(xml2 PRIVATE "-Wl,--version-script=${PROJECT_SOURCE_DIR}/libxml2.syms")
 	endif()
 endif()
 
@@ -377,12 +377,11 @@ install(FILES ${HEADER_FILES} ${PROJECT_BINARY_DIR}/libxml/xmlversion.h
 )
 
 if(MSVC AND BUILD_SHARED_LIBS)
-	if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-		install(FILES $<TARGET_PDB_FILE:xml2>
-			DESTINATION ${CMAKE_INSTALL_BINDIR}
-			PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-		)
-	endif()
+	install(FILES $<TARGET_PDB_FILE:xml2>
+		DESTINATION ${CMAKE_INSTALL_BINDIR}
+		PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+		CONFIGURATIONS Debug RelWithDebInfo
+	)
 endif()
 
 install(EXPORT XML2Targets
