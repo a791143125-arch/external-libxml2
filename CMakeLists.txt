@@ -356,6 +356,11 @@ else()
 	endif()
 endif()
 
+if(NOT BUILD_SHARED_LIBS)
+	target_compile_definitions(xml2 PUBLIC "LIBXML_STATIC")
+	set_target_properties(xml2 PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
 if(CMAKE_SYSTEM_NAME STREQUAL "WindowsStore")
 	target_compile_options(xml2 PRIVATE "/FIuniversal_windows_port.h")
 endif()
